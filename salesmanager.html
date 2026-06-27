@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Retail Sales Manager</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+    <h1>Retail Sales Manager</h1>
+
+    <form id="salesForm">
+        <input type="text" id="product" placeholder="Product Name" required>
+
+        <input type="number" id="quantity" placeholder="Quantity" required>
+
+        <input type="number" id="price" placeholder="Price" required>
+
+        <button type="submit">Add Sale</button>
+    </form>
+
+    <h2>Sales Records</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Qty</th>
+                <th>Price</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody id="salesTable"></tbody>
+    </table>
+
+    <h3 id="grandTotal">Grand Total: ₹0</h3>
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>body {
+    font-family: Arial, sans-serif;
+    background: #f4f4f4;
+}
+
+.container {
+    width: 80%;
+    margin: auto;
+    background: white;
+    padding: 20px;
+    margin-top: 30px;
+    border-radius: 10px;
+}
+
+h1 {
+    text-align: center;
+    color: #333;
+}
+
+form {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+input {
+    padding: 10px;
+    flex: 1;
+}
+
+button {
+    background: #28a745;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #218838;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+table, th, td {
+    border: 1px solid #ddd;
+}
+
+th {
+    background: #007bff;
+    color: white;
+}
+
+th, td {
+    padding: 10px;
+    text-align: center;
+}
+
+#grandTotal {
+    margin-top: 20px;
+    color: #e63946;
+}const form = document.getElementById("salesForm");
+const table = document.getElementById("salesTable");
+const grandTotal = document.getElementById("grandTotal");
+
+let totalSales = 0;
+
+loadSales();
+
+form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const product = document.getElementById("product").value;
+    const quantity = Number(document.getElementById("quantity").value);
+    const price = Number(document.getElementById("price").value);
+
+    const sale = {
+        product,
+        quantity,
+        price
+    };
+
+    await fetch("/sales", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(sale)
+    });
+
+    form.reset();
+    loadSales();
+});
+
+async function loadSales() {
+    const res = await fetch("/sales");
+    const data = await res.json();
+
+    table.innerHTML = "";
+    totalSales = 0;
+
+    data.forEach(item => {
+        const row = document.createElement("tr");
+
+        const total = item.quantity * item.price;
+        totalSales += total;
+
+        row.innerHTML = `
+            <td>${item.product}</td>
+            <td>${item.quantity}</td>
+            <td>₹${item.price}</td>
+            <td>₹${total}</td>
+        `;
+
+        table.appendChild(row);
+    });
+
+    grandTotal.textContent =
+        `Grand Total: ₹${totalSales}`;
+}const express = require("express");
+const path = require("path");
+
+const app = express();
+
+app.use(express.json());
+app.use(express.static("public"));
+
+let sales = [];
+
+app.get("/sales", (req, res) => {
+    res.json(sales);
+});
+
+app.post("/sales", (req, res) => {
+    sales.push(req.body);
+    res.json({
+        message: "Sale Added Successfully"
+    });
+});
+
+const PORT = 3000;
+
+app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+});
